@@ -173,3 +173,101 @@ summary(
   standardized = TRUE,
   fit.measures = TRUE
 )
+
+#Specifying the full sem model
+model_sem <- '
+  # Measurement model
+
+  support =~ social_support_a +
+             social_support_b +
+             social_support_c +
+             social_support_d
+
+  loneliness =~ loneliness_ucla_a +
+                loneliness_ucla_b +
+                loneliness_ucla_c
+
+  # Structural model
+
+  support ~ social_contact
+  loneliness ~ support + social_contact
+'
+#Estimating 
+fit_sem <- sem(
+  model_sem,
+  data = youth_df,
+  ordered = c(
+    "social_support_a",
+    "social_support_b",
+    "social_support_c",
+    "social_support_d",
+    "loneliness_ucla_a",
+    "loneliness_ucla_b",
+    "loneliness_ucla_c"
+  ),
+  estimator = "WLSMV"
+)
+
+#Results
+summary(
+  fit_sem,
+  standardized = TRUE,
+  fit.measures = TRUE
+)
+
+#Specify mediation model
+model_mediation <- '
+  # Measurement model
+
+  support =~ social_support_a +
+             social_support_b +
+             social_support_c +
+             social_support_d
+
+  loneliness =~ loneliness_ucla_a +
+                loneliness_ucla_b +
+                loneliness_ucla_c
+
+  # Structural model
+
+  support ~ a*social_contact
+  loneliness ~ b*support
+  loneliness ~ c*social_contact
+
+  # Defined parameters
+
+  indirect := a*b
+  direct := c
+  total := c + a*b
+'
+
+#Estimate
+fit_mediation <- sem(
+  model_mediation,
+  data = youth_df,
+  ordered = c(
+    "social_support_a",
+    "social_support_b",
+    "social_support_c",
+    "social_support_d",
+    "loneliness_ucla_a",
+    "loneliness_ucla_b",
+    "loneliness_ucla_c"
+  ),
+  estimator = "WLSMV"
+)
+
+#Results
+summary(
+  fit_mediation,
+  standardized = TRUE,
+  fit.measures = TRUE
+)
+
+mediation_results <- parameterEstimates(
+  fit_mediation,
+  standardized = TRUE,
+  ci = TRUE
+)
+
+mediation_results[mediation_results$op == ":=", ]

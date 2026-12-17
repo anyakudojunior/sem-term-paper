@@ -2,3 +2,18 @@
 .Rhistory
 .RData
 .Ruserdata
+
+# Environment variables
+.Renviron
+
+# Raw data
+data/
+
+# Generated outputs
+output/
+*_cache/
+*_files/
+
+# Operating system files
+.DS_Store
+Thumbs.db

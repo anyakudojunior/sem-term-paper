@@ -82,5 +82,94 @@ youth_cor <- cor(
 
 youth_cor
 
-#Specify
+#Specify measurement model (Social Support)
+model_support <- '
+  support =~ social_support_a +
+             social_support_b +
+             social_support_c +
+             social_support_d
+'
 
+#Estimate the CFA model
+
+fit_support <- cfa(
+  model_support,
+  data = youth_df,
+  ordered = c(
+    "social_support_a",
+    "social_support_b",
+    "social_support_c",
+    "social_support_d"
+  ),
+  estimator = "WLSMV"
+)
+
+#Results
+summary(
+  fit_support,
+  standardized = TRUE,
+  fit.measures = TRUE
+)
+
+#Specify the measurement model (Loneliness)
+model_loneliness <- '
+  loneliness =~ loneliness_ucla_a +
+                loneliness_ucla_b +
+                loneliness_ucla_c
+'
+
+#Estimate the CFA
+
+fit_loneliness <- cfa(
+  model_loneliness,
+  data = youth_df,
+  ordered = c(
+    "loneliness_ucla_a",
+    "loneliness_ucla_b",
+    "loneliness_ucla_c"
+  ),
+  estimator = "WLSMV"
+)
+
+#Results
+
+summary(
+  fit_loneliness,
+  standardized = TRUE,
+  fit.measures = TRUE
+)
+
+#Specify the combined model
+model_measurement <- '
+  support =~ social_support_a +
+             social_support_b +
+             social_support_c +
+             social_support_d
+
+  loneliness =~ loneliness_ucla_a +
+                loneliness_ucla_b +
+                loneliness_ucla_c
+'
+
+#Estimate
+fit_measurement <- cfa(
+  model_measurement,
+  data = youth_df,
+  ordered = c(
+    "social_support_a",
+    "social_support_b",
+    "social_support_c",
+    "social_support_d",
+    "loneliness_ucla_a",
+    "loneliness_ucla_b",
+    "loneliness_ucla_c"
+  ),
+  estimator = "WLSMV"
+)
+
+#Results
+summary(
+  fit_measurement,
+  standardized = TRUE,
+  fit.measures = TRUE
+)

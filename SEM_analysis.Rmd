@@ -1,5 +1,341 @@
 ---
-title: "SEM_analysis"
-output: html_document
+title: Social Contact, Social Support and Loneliness among Young Adults in the European
+  Union
+author: "Junior Anyakudo (r0846721)"
+date: "20 December 2026"
+output:
+  pdf_document:
+    toc: true
+  html_document:
+    toc: true
+    number_sections: true
+    df_print: default
+subtitle: 'Structural Equation Modeling: Analysis'
 ---
 
+The analysis follows a stepwise modelling strategy: data preparation, descriptive statistics, separate CFAs, the combined measurement model, the full structural equation model and mediation analysis. Missing data are handled by listwise deletion in the estimated lavaan models; the number of observations therefore depends on the variables included in each model.
+
+# Data preparation
+
+The EU Loneliness Survey dataset is imported, and the sample is restricted to respondents aged 16 to 26. Non-substantive responses coded as 998 or 999 are recoded as missing values (NA). The observed social contact measure is calculated as the arithmetic mean of the two face-to-face contact indicators, requiring a valid response to both.
+
+```{r data-preparation}
+library("haven")
+library("lavaan")
+
+# Import dataset
+eu_df <- read_dta("data/eu_loneliness_survey_eu27.dta")
+
+# Select respondents aged 16–26
+youth_df <- subset(eu_df, age >= 16 & age <= 26)
+
+# Selected indicators
+all_items <- c(
+  "family_meet_face", "friends_meet_face",
+  "social_support_a", "social_support_b",
+  "social_support_c", "social_support_d",
+  "loneliness_ucla_a", "loneliness_ucla_b",
+  "loneliness_ucla_c"
+)
+
+# Recode missing values
+for (v in all_items) {
+  youth_df[[v]] <- as.numeric(youth_df[[v]])
+  youth_df[[v]][youth_df[[v]] %in% c(998, 999)] <- NA
+}
+
+# Sample size
+nrow(youth_df)
+
+# Missing values per indicator
+colSums(is.na(youth_df[all_items]))
+
+# Number of complete observations
+sum(complete.cases(youth_df[all_items]))
+
+# Construct observed social contact measure
+youth_df$social_contact <-
+  (youth_df$family_meet_face +
+     youth_df$friends_meet_face) / 2
+
+summary(youth_df$social_contact)
+```
+
+# Descriptive statistics and correlations
+
+Descriptive statistics are calculated for the observed social contact measure and the indicators of perceived social support and loneliness. Pearson correlations are examined using pairwise complete observations as a preliminary description of the relationships between the selected variables.
+
+```{r descriptives}
+library("dplyr")
+library("psych")
+
+youth_df_selected <- youth_df %>% select(
+  ## Face-to-face social contact ##
+  social_contact,
+  
+  ## Perceived social support ##
+  social_support_a,
+  social_support_b,
+  social_support_c,
+  social_support_d,
+  
+  ## Loneliness ##
+  loneliness_ucla_a,
+  loneliness_ucla_b,
+  loneliness_ucla_c
+)
+
+descriptive_youth <- as.data.frame(
+  psych::describe(youth_df_selected)
+)
+
+descriptive_youth <- dplyr::select(
+  descriptive_youth,
+  n,
+  mean,
+  sd,
+  median,
+  min,
+  max,
+  skew,
+  kurtosis
+)
+
+descriptive_youth
+
+youth_cor <- cor(
+  youth_df_selected,
+  use = "pairwise.complete.obs"
+)
+
+youth_cor
+```
+
+# CFA of perceived social support
+
+A one-factor confirmatory factor analysis (CFA) is estimated for the four perceived social support indicators. The indicators are specified as ordered-categorical and the WLSMV estimator is used. Standardized factor loadings and global model fit are examined.
+
+```{r cfa-support}
+#Specify measurement model (Social Support)
+model_support <- '
+  support =~ social_support_a +
+             social_support_b +
+             social_support_c +
+             social_support_d
+'
+
+#Estimate the CFA model
+
+fit_support <- cfa(
+  model_support,
+  data = youth_df,
+  ordered = c(
+    "social_support_a",
+    "social_support_b",
+    "social_support_c",
+    "social_support_d"
+  ),
+  estimator = "WLSMV"
+)
+
+#Results
+summary(
+  fit_support,
+  standardized = TRUE,
+  fit.measures = TRUE
+)
+```
+
+# CFA of loneliness
+
+A one-factor CFA is estimated for the three UCLA loneliness indicators using WLSMV. The model is just-identified, so global fit is not informative. The standardized factor loadings are examined, and global model fit is assessed in the combined measurement model.
+
+```{r cfa-loneliness}
+#Specify the measurement model (Loneliness)
+model_loneliness <- '
+  loneliness =~ loneliness_ucla_a +
+                loneliness_ucla_b +
+                loneliness_ucla_c
+'
+
+#Estimate the CFA
+
+fit_loneliness <- cfa(
+  model_loneliness,
+  data = youth_df,
+  ordered = c(
+    "loneliness_ucla_a",
+    "loneliness_ucla_b",
+    "loneliness_ucla_c"
+  ),
+  estimator = "WLSMV"
+)
+
+#Results
+
+summary(
+  fit_loneliness,
+  standardized = TRUE,
+  fit.measures = TRUE
+)
+```
+
+# Combined measurement model
+
+The two latent constructs are included in a combined measurement model. Their covariance is freely estimated. The standardized factor loadings and global model fit are assessed before estimating the structural relationships.
+
+```{r combined-cfa}
+#Specify the combined model
+model_measurement <- '
+  support =~ social_support_a +
+             social_support_b +
+             social_support_c +
+             social_support_d
+
+  loneliness =~ loneliness_ucla_a +
+                loneliness_ucla_b +
+                loneliness_ucla_c
+'
+
+#Estimate
+fit_measurement <- cfa(
+  model_measurement,
+  data = youth_df,
+  ordered = c(
+    "social_support_a",
+    "social_support_b",
+    "social_support_c",
+    "social_support_d",
+    "loneliness_ucla_a",
+    "loneliness_ucla_b",
+    "loneliness_ucla_c"
+  ),
+  estimator = "WLSMV"
+)
+
+#Results
+summary(
+  fit_measurement,
+  standardized = TRUE,
+  fit.measures = TRUE
+)
+```
+
+# Full structural equation model
+
+Face-to-face social contact is introduced as an observed predictor of perceived social support and loneliness. Loneliness is also regressed on perceived social support. The global fit and structural coefficients are examined. The same ordered indicators and WLSMV estimator are retained.
+
+```{r full-sem}
+#Specifying the full sem model
+model_sem <- '
+  # Measurement model
+
+  support =~ social_support_a +
+             social_support_b +
+             social_support_c +
+             social_support_d
+
+  loneliness =~ loneliness_ucla_a +
+                loneliness_ucla_b +
+                loneliness_ucla_c
+
+  # Structural model
+
+  support ~ social_contact
+  loneliness ~ support + social_contact
+'
+#Estimating 
+fit_sem <- sem(
+  model_sem,
+  data = youth_df,
+  ordered = c(
+    "social_support_a",
+    "social_support_b",
+    "social_support_c",
+    "social_support_d",
+    "loneliness_ucla_a",
+    "loneliness_ucla_b",
+    "loneliness_ucla_c"
+  ),
+  estimator = "WLSMV"
+)
+
+#Results
+summary(
+  fit_sem,
+  standardized = TRUE,
+  fit.measures = TRUE
+)
+```
+
+# Mediation analysis
+
+The three structural coefficients are labelled a, b and c. The indirect, direct and total effects are defined using the `:=` operator. Confidence intervals and standard errors are obtained using the delta method under the WLSMV estimation settings. The results are interpreted as statistical associations given the cross-sectional design.
+
+```{r mediation}
+#Specify mediation model
+model_mediation <- '
+  # Measurement model
+
+  support =~ social_support_a +
+             social_support_b +
+             social_support_c +
+             social_support_d
+
+  loneliness =~ loneliness_ucla_a +
+                loneliness_ucla_b +
+                loneliness_ucla_c
+
+  # Structural model
+
+  support ~ a*social_contact
+  loneliness ~ b*support
+  loneliness ~ c*social_contact
+
+  # Defined parameters
+
+  indirect := a*b
+  direct := c
+  total := c + a*b
+'
+
+#Estimate
+fit_mediation <- sem(
+  model_mediation,
+  data = youth_df,
+  ordered = c(
+    "social_support_a",
+    "social_support_b",
+    "social_support_c",
+    "social_support_d",
+    "loneliness_ucla_a",
+    "loneliness_ucla_b",
+    "loneliness_ucla_c"
+  ),
+  estimator = "WLSMV"
+)
+
+#Results
+summary(
+  fit_mediation,
+  standardized = TRUE,
+  fit.measures = TRUE
+)
+
+mediation_results <- parameterEstimates(
+  fit_mediation,
+  standardized = TRUE,
+  ci = TRUE
+)
+
+mediation_results[mediation_results$op == ":=", ]
+```
+
+# Explained variance
+
+The R-squared values are examined to determine the proportion of variance explained in perceived social support and loneliness, as well as in their observed indicators on the underlying continuous response scale.
+
+```{r explained-variance}
+# Explained variance
+inspect(fit_mediation, "r2")
+```

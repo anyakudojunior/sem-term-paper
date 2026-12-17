@@ -271,3 +271,6 @@ mediation_results <- parameterEstimates(
 )
 
 mediation_results[mediation_results$op == ":=", ]
+
+# Explained variance
+inspect(fit_mediation, "r2")

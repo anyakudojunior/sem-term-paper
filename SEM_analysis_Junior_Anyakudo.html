@@ -374,12 +374,11 @@ model</a></li>
 </ul>
 </div>
 
-<p>The analysis follows a stepwise modelling strategy: data preparation,
-descriptive statistics, separate CFAs, the combined measurement model,
-the full structural equation model and mediation analysis. Missing data
-are handled by listwise deletion in the estimated lavaan models; the
-number of observations therefore depends on the variables included in
-each model.</p>
+<p>The analysis follows a stepwise modelling strategy, starting with
+data preparation and descriptive statistics, followed by separate CFAs,
+a combined measurement model, the full SEM and mediation analysis.
+Missing data are handled using listwise deletion, so the sample size
+varies depending on the variables included in each model.</p>
 <div id="data-preparation" class="section level1" number="1">
 <h1><span class="header-section-number">1</span> Data preparation</h1>
 <p>The EU Loneliness Survey dataset is imported, and the sample is
@@ -1282,10 +1281,9 @@ mediation_results[mediation_results$op == &quot;:=&quot;, ]</code></pre>
 </div>
 <div id="explained-variance" class="section level1" number="8">
 <h1><span class="header-section-number">8</span> Explained variance</h1>
-<p>The R-squared values are examined to determine the proportion of
-variance explained in perceived social support and loneliness, as well
-as in their observed indicators on the underlying continuous response
-scale.</p>
+<p>The R-squared values indicate the proportion of variance explained by
+the model in the latent constructs and in the underlying continuous
+responses of their indicators.</p>
 <pre class="r"><code># Explained variance
 inspect(fit_mediation, &quot;r2&quot;)</code></pre>
 <pre><code>##  social_support_a  social_support_b  social_support_c  social_support_d 
